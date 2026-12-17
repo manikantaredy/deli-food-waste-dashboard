@@ -1,0 +1,72 @@
+/// Waste log: one row each time food is thrown away.
+table Waste
+
+	column Date
+		dataType: dateTime
+		isHidden
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: Date
+
+		annotation SummarizationSetBy = User
+
+	column Hour
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: Hour
+
+		annotation SummarizationSetBy = User
+
+	column Product
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Product
+
+		annotation SummarizationSetBy = User
+
+	column Reason
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Reason
+
+		annotation SummarizationSetBy = User
+
+	column 'Qty Wasted'
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: Qty Wasted
+
+		annotation SummarizationSetBy = User
+
+	column Daypart
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Daypart
+
+		annotation SummarizationSetBy = User
+
+	column 'Hour Label'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Hour Label
+		sortByColumn: Hour
+
+		annotation SummarizationSetBy = User
+
+	partition Waste = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents(DataFile), null, true),
+				    Data = Source{[Item = "tblWaste", Kind = "Table"]}[Data],
+				    Typed = Table.TransformColumnTypes(Data, {{"Date", type date}, {"Hour", Int64.Type}, {"Product", type text}, {"Reason", type text}, {"Qty Wasted", Int64.Type}}, "en-IE"),
+				    Clean = Table.SelectRows(Typed, each [Date] <> null and [Product] <> null and [Qty Wasted] <> null),
+				    AddPart = Table.AddColumn(Clean, "Daypart", each if [Hour] < 11 then "Breakfast" else if [Hour] < 15 then "Lunch" else if [Hour] < 18 then "Afternoon" else "Evening", type text),
+				    Label = Table.AddColumn(AddPart, "Hour Label", each Text.PadStart(Text.From([Hour]), 2, "0") & ":00", type text)
+				in
+				    Label

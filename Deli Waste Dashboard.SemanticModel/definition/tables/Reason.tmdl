@@ -1,0 +1,47 @@
+/// Why food was wasted and whether it could be avoided.
+table Reason
+
+	column Reason
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Reason
+
+		annotation SummarizationSetBy = User
+
+	column 'Reason Group'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Reason Group
+
+		annotation SummarizationSetBy = User
+
+	column Avoidable
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Avoidable
+
+		annotation SummarizationSetBy = User
+
+	column 'Can Sell Reduced'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Can Sell Reduced
+
+		annotation SummarizationSetBy = User
+
+	column Action
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Action
+
+		annotation SummarizationSetBy = User
+
+	partition Reason = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents(DataFile), null, true),
+				    Data = Source{[Item = "tblReasons", Kind = "Table"]}[Data],
+				    Typed = Table.TransformColumnTypes(Data, {{"Reason", type text}, {"Reason Group", type text}, {"Avoidable", type text}, {"Can Sell Reduced", type text}, {"Action", type text}}, "en-IE")
+				in
+				    Typed

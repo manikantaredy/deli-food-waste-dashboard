@@ -1,0 +1,26 @@
+/// Headings for the written summary.
+table Insight
+
+	column Topic
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Topic
+		sortByColumn: 'Topic Order'
+
+		annotation SummarizationSetBy = User
+
+	column 'Topic Order'
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: Topic Order
+
+		annotation SummarizationSetBy = User
+
+	partition Insight = m
+		mode: import
+		source =
+				let
+				    Source = #table(type table [Topic = text, Topic Order = Int64.Type], {{"Trend", 1}, {"Biggest cost", 2}, {"Main reason", 3}, {"Weak spot", 4}, {"Do next", 5}})
+				in
+				    Source

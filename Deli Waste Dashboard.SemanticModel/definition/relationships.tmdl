@@ -1,0 +1,33 @@
+relationship Waste_Date
+	fromColumn: Waste.Date
+	toColumn: Date.Date
+
+relationship Waste_Product
+	fromColumn: Waste.Product
+	toColumn: Product.Product
+
+relationship Waste_Reason
+	fromColumn: Waste.Reason
+	toColumn: Reason.Reason
+
+relationship Waste_Daypart
+	fromColumn: Waste.Daypart
+	toColumn: Daypart.Daypart
+
+relationship Production_Date
+	fromColumn: Production.Date
+	toColumn: Date.Date
+
+relationship Production_Product
+	fromColumn: Production.Product
+	toColumn: Product.Product
+
+relationship Production_Daypart
+	fromColumn: Production.Daypart
+	toColumn: Daypart.Daypart
+
+relationship Period_Date
+	crossFilteringBehavior: bothDirections
+	fromColumn: Period.Date
+	toColumn: Date.Date
+

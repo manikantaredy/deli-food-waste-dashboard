@@ -1,0 +1,5 @@
+* text=auto
+*.pbix binary
+*.xlsx binary
+*.mp4 binary
+*.jpg binary

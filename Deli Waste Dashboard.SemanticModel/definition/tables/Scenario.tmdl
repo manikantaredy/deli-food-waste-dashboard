@@ -1,0 +1,26 @@
+/// Steps in the savings scenario chart.
+table Scenario
+
+	column Step
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Step
+		sortByColumn: 'Step Order'
+
+		annotation SummarizationSetBy = User
+
+	column 'Step Order'
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: Step Order
+
+		annotation SummarizationSetBy = User
+
+	partition Scenario = m
+		mode: import
+		source =
+				let
+				    Source = #table(type table [Step = text, Step Order = Int64.Type], {{"Waste today", 1}, {"Prevented", 2}, {"Sold reduced", 3}, {"Waste remaining", 4}})
+				in
+				    Source

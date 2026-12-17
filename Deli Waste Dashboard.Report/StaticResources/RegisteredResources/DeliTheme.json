@@ -1,0 +1,37 @@
+{
+  "name": "Deli Theme",
+  "dataColors": [
+    "#C8401A",
+    "#257DE0",
+    "#1BAF7A",
+    "#EDA100",
+    "#4A3AA7",
+    "#8A8580"
+  ],
+  "background": "#FFFFFF",
+  "foreground": "#1F1A17",
+  "tableAccent": "#C8401A",
+  "good": "#006C10",
+  "neutral": "#EDA100",
+  "bad": "#B3261E",
+  "maximum": "#C8401A",
+  "center": "#F3B9A6",
+  "minimum": "#FBE9E3",
+  "textClasses": {
+    "label": {
+      "fontFace": "Segoe UI",
+      "fontSize": 9,
+      "color": "#1F1A17"
+    },
+    "title": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 11,
+      "color": "#1F1A17"
+    },
+    "callout": {
+      "fontFace": "Segoe UI Semibold",
+      "fontSize": 24,
+      "color": "#1F1A17"
+    }
+  }
+}

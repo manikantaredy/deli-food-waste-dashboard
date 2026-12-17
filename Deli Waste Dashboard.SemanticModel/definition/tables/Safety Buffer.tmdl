@@ -1,0 +1,19 @@
+/// Extra food prepared above average sales.
+table 'Safety Buffer'
+
+	column 'Safety Buffer'
+		dataType: double
+		formatString: 0%
+		summarizeBy: none
+		sourceColumn: Safety Buffer
+
+		annotation SummarizationSetBy = User
+
+	partition 'Safety Buffer' = m
+		mode: import
+		source =
+				let
+				    Source = Table.FromColumns({{0, 0.05, 0.1, 0.15, 0.2}}, {"Safety Buffer"}),
+				    Typed = Table.TransformColumnTypes(Source, {{"Safety Buffer", type number}})
+				in
+				    Typed

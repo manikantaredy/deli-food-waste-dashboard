@@ -1,0 +1,4 @@
+/// Full path to the Excel workbook. Change it with Transform data > Edit parameters.
+expression DataFile = "C:\Deli Waste Dashboard\Data\Deli_Waste_Data.xlsx" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+
+	annotation PBI_ResultType = Text

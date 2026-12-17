@@ -1,0 +1,38 @@
+/// Parts of the trading day.
+table Daypart
+
+	column Daypart
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Daypart
+		sortByColumn: 'Daypart Order'
+
+		annotation SummarizationSetBy = User
+
+	column 'Daypart Order'
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: Daypart Order
+
+		annotation SummarizationSetBy = User
+
+	column Hours
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Hours
+		sortByColumn: 'Daypart Order'
+
+		annotation SummarizationSetBy = User
+
+	partition Daypart = m
+		mode: import
+		source =
+				let
+				    Rows = #table(
+				        {"Daypart", "Daypart Order", "Hours"},
+				        {{"Breakfast", 1, "06:00 to 10:59"}, {"Lunch", 2, "11:00 to 14:59"}, {"Afternoon", 3, "15:00 to 17:59"}, {"Evening", 4, "18:00 to 21:59"}}
+				    ),
+				    Typed = Table.TransformColumnTypes(Rows, {{"Daypart", type text}, {"Daypart Order", Int64.Type}, {"Hours", type text}})
+				in
+				    Typed

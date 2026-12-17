@@ -1,0 +1,72 @@
+/// Deli products with unit cost, price and weight.
+table Product
+
+	column 'Product ID'
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Product ID
+
+		annotation SummarizationSetBy = User
+
+	column Product
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Product
+
+		annotation SummarizationSetBy = User
+
+	column Category
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Category
+
+		annotation SummarizationSetBy = User
+
+	column 'Serving Temp'
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Serving Temp
+
+		annotation SummarizationSetBy = User
+
+	column 'Max Hold Hours'
+		dataType: int64
+		summarizeBy: none
+		sourceColumn: Max Hold Hours
+
+		annotation SummarizationSetBy = User
+
+	column 'Unit Cost'
+		dataType: double
+		formatString: "€"0.00
+		summarizeBy: none
+		sourceColumn: Unit Cost
+
+		annotation SummarizationSetBy = User
+
+	column 'Sell Price'
+		dataType: double
+		formatString: "€"0.00
+		summarizeBy: none
+		sourceColumn: Sell Price
+
+		annotation SummarizationSetBy = User
+
+	column 'Unit Weight kg'
+		dataType: double
+		formatString: 0.00
+		summarizeBy: none
+		sourceColumn: Unit Weight kg
+
+		annotation SummarizationSetBy = User
+
+	partition Product = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents(DataFile), null, true),
+				    Data = Source{[Item = "tblProducts", Kind = "Table"]}[Data],
+				    Typed = Table.TransformColumnTypes(Data, {{"Product ID", type text}, {"Product", type text}, {"Category", type text}, {"Serving Temp", type text}, {"Max Hold Hours", Int64.Type}, {"Unit Cost", type number}, {"Sell Price", type number}, {"Unit Weight kg", type number}}, "en-IE")
+				in
+				    Typed

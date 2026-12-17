@@ -1,0 +1,34 @@
+/// Targets and assumptions, edited in the workbook.
+table Settings
+	isHidden
+
+	column Setting
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Setting
+
+		annotation SummarizationSetBy = User
+
+	column Value
+		dataType: double
+		summarizeBy: none
+		sourceColumn: Value
+
+		annotation SummarizationSetBy = User
+
+	column Notes
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Notes
+
+		annotation SummarizationSetBy = User
+
+	partition Settings = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents(DataFile), null, true),
+				    Data = Source{[Item = "tblSettings", Kind = "Table"]}[Data],
+				    Typed = Table.TransformColumnTypes(Data, {{"Setting", type text}, {"Value", type number}, {"Notes", type text}}, "en-IE")
+				in
+				    Typed

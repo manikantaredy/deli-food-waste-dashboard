@@ -1,0 +1,87 @@
+/// Calendar covering every day in the logs.
+table Date
+	dataCategory: Time
+
+	column Date
+		dataType: dateTime
+		isKey
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: Date
+
+		annotation SummarizationSetBy = User
+
+	column 'Week Start'
+		dataType: dateTime
+		formatString: dd mmm yy
+		summarizeBy: none
+		sourceColumn: Week Start
+
+		annotation SummarizationSetBy = User
+
+	column Month
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Month
+		sortByColumn: 'Month Order'
+
+		annotation SummarizationSetBy = User
+
+	column 'Month Order'
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: Month Order
+
+		annotation SummarizationSetBy = User
+
+	column Weekday
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Weekday
+		sortByColumn: 'Weekday Order'
+
+		annotation SummarizationSetBy = User
+
+	column 'Weekday Order'
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: Weekday Order
+
+		annotation SummarizationSetBy = User
+
+	column 'Days Ago'
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: Days Ago
+
+		annotation SummarizationSetBy = User
+
+	column Day
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Day
+		sortByColumn: 'Days Ago'
+
+		annotation SummarizationSetBy = User
+
+	partition Date = m
+		mode: import
+		source =
+				let
+				    AllDates = List.RemoveNulls(List.Combine({Production[Date], Waste[Date]})),
+				    FirstDate = if List.IsEmpty(AllDates) then Date.From(DateTime.LocalNow()) else List.Min(AllDates),
+				    LastDate = if List.IsEmpty(AllDates) then FirstDate else List.Max(AllDates),
+				    Dates = List.Dates(FirstDate, Duration.Days(LastDate - FirstDate) + 1, #duration(1, 0, 0, 0)),
+				    Base = Table.TransformColumnTypes(Table.FromColumns({Dates}, {"Date"}), {{"Date", type date}}),
+				    WeekStart = Table.AddColumn(Base, "Week Start", each Date.StartOfWeek([Date], Day.Monday), type date),
+				    Month = Table.AddColumn(WeekStart, "Month", each Date.ToText([Date], "MMM yyyy", "en-IE"), type text),
+				    MonthOrder = Table.AddColumn(Month, "Month Order", each Date.Year([Date]) * 100 + Date.Month([Date]), Int64.Type),
+				    Weekday = Table.AddColumn(MonthOrder, "Weekday", each Date.ToText([Date], "ddd", "en-IE"), type text),
+				    WeekdayOrder = Table.AddColumn(Weekday, "Weekday Order", each Date.DayOfWeek([Date], Day.Monday) + 1, Int64.Type),
+				    DaysAgo = Table.AddColumn(WeekdayOrder, "Days Ago", each Duration.Days(LastDate - [Date]), Int64.Type),
+				    Day = Table.AddColumn(DaysAgo, "Day", each if [Days Ago] = 0 then "Latest day" else Date.ToText([Date], "ddd dd MMM yyyy", "en-IE"), type text)
+				in
+				    Day

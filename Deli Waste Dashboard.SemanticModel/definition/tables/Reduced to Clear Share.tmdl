@@ -1,0 +1,19 @@
+/// What-if: share of suitable leftover food sold at a reduced price.
+table 'Reduced to Clear Share'
+
+	column 'Reduced to Clear Share'
+		dataType: double
+		formatString: 0%
+		summarizeBy: none
+		sourceColumn: Reduced to Clear Share
+
+		annotation SummarizationSetBy = User
+
+	partition 'Reduced to Clear Share' = m
+		mode: import
+		source =
+				let
+				    Source = Table.FromColumns({{0, 0.1, 0.2, 0.3, 0.4, 0.5}}, {"Reduced to Clear Share"}),
+				    Typed = Table.TransformColumnTypes(Source, {{"Reduced to Clear Share", type number}})
+				in
+				    Typed

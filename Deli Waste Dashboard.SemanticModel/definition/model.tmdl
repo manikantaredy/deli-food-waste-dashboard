@@ -1,0 +1,24 @@
+model Model
+	culture: en-IE
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-IE
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+ref table Date
+ref table Daypart
+ref table Insight
+ref table Period
+ref table 'Prevention Goal'
+ref table Product
+ref table Production
+ref table Reason
+ref table 'Reduced to Clear Share'
+ref table 'Safety Buffer'
+ref table Scenario
+ref table Settings
+ref table Waste
+ref table _Measures

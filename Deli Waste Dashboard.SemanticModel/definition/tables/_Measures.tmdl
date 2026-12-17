@@ -1,0 +1,455 @@
+/// All measures, grouped in folders.
+table _Measures
+
+	/// Items thrown away.
+	measure 'Waste Units' = SUM ( Waste[Qty Wasted] )
+		formatString: #,0
+		displayFolder: 1 Waste
+
+	/// Ingredient cost of food thrown away.
+	measure 'Waste Cost' = SUMX ( Waste, Waste[Qty Wasted] * RELATED ( 'Product'[Unit Cost] ) )
+		formatString: "€"#,0
+		displayFolder: 1 Waste
+
+	/// Weight of food thrown away.
+	measure 'Waste Weight kg' = SUMX ( Waste, Waste[Qty Wasted] * RELATED ( 'Product'[Unit Weight kg] ) )
+		formatString: #,0" kg"
+		displayFolder: 1 Waste
+
+	/// Full selling price of the food thrown away.
+	measure 'Lost Sales Value' = SUMX ( Waste, Waste[Qty Wasted] * RELATED ( 'Product'[Sell Price] ) )
+		formatString: "€"#,0
+		displayFolder: 1 Waste
+
+	/// Waste cost with an avoidable reason.
+	measure 'Avoidable Waste Cost' = CALCULATE ( [Waste Cost], KEEPFILTERS ( Reason[Avoidable] = "Yes" ) )
+		formatString: "€"#,0
+		displayFolder: 1 Waste
+
+	/// Share of waste cost that was avoidable.
+	measure 'Avoidable %' = DIVIDE ( [Avoidable Waste Cost], [Waste Cost] )
+		formatString: 0.0%
+		displayFolder: 1 Waste
+
+	/// Waste cost as a share of the cost of everything made.
+	measure 'Waste %' = DIVIDE ( [Waste Cost], [Production Cost] )
+		formatString: 0.0%
+		displayFolder: 1 Waste
+
+	/// Items prepared.
+	measure 'Units Made' = SUM ( Production[Qty Made] )
+		formatString: #,0
+		displayFolder: 2 Production
+
+	/// Items sold.
+	measure 'Units Sold' = SUM ( Production[Qty Sold] )
+		formatString: #,0
+		displayFolder: 2 Production
+
+	/// Ingredient cost of everything made.
+	measure 'Production Cost' = SUMX ( Production, Production[Qty Made] * RELATED ( 'Product'[Unit Cost] ) )
+		formatString: "€"#,0
+		displayFolder: 2 Production
+
+	/// Sales at full price.
+	measure 'Sales Value' = SUMX ( Production, Production[Qty Sold] * RELATED ( 'Product'[Sell Price] ) )
+		formatString: "€"#,0
+		displayFolder: 2 Production
+
+	/// How often everything made was sold, which can mean missed sales.
+	measure 'Sold Out %' = 
+			VAR Runs = COUNTROWS ( Production )
+			VAR SoldOut = COUNTROWS ( FILTER ( Production, Production[Qty Made] > 0 && Production[Qty Sold] >= Production[Qty Made] ) )
+			RETURN DIVIDE ( SoldOut + 0, Runs )
+		formatString: 0.0%
+		displayFolder: 2 Production
+
+	/// Days with production records.
+	measure 'Trading Days' = DISTINCTCOUNT ( Production[Date] )
+		formatString: #,0
+		displayFolder: 2 Production
+
+	/// Target from the Settings sheet.
+	measure 'Waste Target %' = CALCULATE ( MAX ( Settings[Value] ), Settings[Setting] = "Waste Target %" )
+		formatString: 0.0%
+		displayFolder: 3 Target and comparison
+
+	/// Waste cost above (or below) target.
+	measure 'Cost Over Target' = [Waste Cost] - [Waste Target %] * [Production Cost]
+		formatString: "€"#,0;-"€"#,0;"€"0
+		displayFolder: 3 Target and comparison
+
+	/// Waste cost in the equal-length period just before. Blank if there is not enough history.
+	measure 'Waste Cost Previous' = 
+			VAR FirstDay = MIN ( 'Date'[Date] )
+			VAR LastDay = MAX ( 'Date'[Date] )
+			VAR DayCount = DATEDIFF ( FirstDay, LastDay, DAY ) + 1
+			VAR DataStart = CALCULATE ( MIN ( 'Date'[Date] ), REMOVEFILTERS () )
+			RETURN
+			    IF (
+			        FirstDay - DayCount >= DataStart,
+			        CALCULATE (
+			            [Waste Cost],
+			            REMOVEFILTERS ( 'Period' ),
+			            REMOVEFILTERS ( 'Date' ),
+			            'Date'[Date] >= FirstDay - DayCount && 'Date'[Date] < FirstDay
+			        )
+			    )
+		formatString: "€"#,0
+		displayFolder: 3 Target and comparison
+
+	/// Waste % in the equal-length period just before.
+	measure 'Waste % Previous' = 
+			VAR FirstDay = MIN ( 'Date'[Date] )
+			VAR LastDay = MAX ( 'Date'[Date] )
+			VAR DayCount = DATEDIFF ( FirstDay, LastDay, DAY ) + 1
+			VAR DataStart = CALCULATE ( MIN ( 'Date'[Date] ), REMOVEFILTERS () )
+			RETURN
+			    IF (
+			        FirstDay - DayCount >= DataStart,
+			        CALCULATE (
+			            [Waste %],
+			            REMOVEFILTERS ( 'Period' ),
+			            REMOVEFILTERS ( 'Date' ),
+			            'Date'[Date] >= FirstDay - DayCount && 'Date'[Date] < FirstDay
+			        )
+			    )
+		formatString: 0.0%
+		displayFolder: 3 Target and comparison
+
+	/// Avoidable % in the equal-length period just before.
+	measure 'Avoidable % Previous' = 
+			VAR FirstDay = MIN ( 'Date'[Date] )
+			VAR LastDay = MAX ( 'Date'[Date] )
+			VAR DayCount = DATEDIFF ( FirstDay, LastDay, DAY ) + 1
+			VAR DataStart = CALCULATE ( MIN ( 'Date'[Date] ), REMOVEFILTERS () )
+			RETURN
+			    IF (
+			        FirstDay - DayCount >= DataStart,
+			        CALCULATE (
+			            [Avoidable %],
+			            REMOVEFILTERS ( 'Period' ),
+			            REMOVEFILTERS ( 'Date' ),
+			            'Date'[Date] >= FirstDay - DayCount && 'Date'[Date] < FirstDay
+			        )
+			    )
+		formatString: 0.0%
+		displayFolder: 3 Target and comparison
+
+	/// Lost sales value in the period just before.
+	measure 'Lost Sales Previous' = 
+			VAR FirstDay = MIN ( 'Date'[Date] )
+			VAR LastDay = MAX ( 'Date'[Date] )
+			VAR DayCount = DATEDIFF ( FirstDay, LastDay, DAY ) + 1
+			VAR DataStart = CALCULATE ( MIN ( 'Date'[Date] ), REMOVEFILTERS () )
+			RETURN
+			    IF (
+			        FirstDay - DayCount >= DataStart,
+			        CALCULATE (
+			            [Lost Sales Value],
+			            REMOVEFILTERS ( 'Period' ),
+			            REMOVEFILTERS ( 'Date' ),
+			            'Date'[Date] >= FirstDay - DayCount && 'Date'[Date] < FirstDay
+			        )
+			    )
+		formatString: "€"#,0
+		displayFolder: 3 Target and comparison
+
+	/// Waste weight in the period just before.
+	measure 'Waste Weight Previous' = 
+			VAR FirstDay = MIN ( 'Date'[Date] )
+			VAR LastDay = MAX ( 'Date'[Date] )
+			VAR DayCount = DATEDIFF ( FirstDay, LastDay, DAY ) + 1
+			VAR DataStart = CALCULATE ( MIN ( 'Date'[Date] ), REMOVEFILTERS () )
+			RETURN
+			    IF (
+			        FirstDay - DayCount >= DataStart,
+			        CALCULATE (
+			            [Waste Weight kg],
+			            REMOVEFILTERS ( 'Period' ),
+			            REMOVEFILTERS ( 'Date' ),
+			            'Date'[Date] >= FirstDay - DayCount && 'Date'[Date] < FirstDay
+			        )
+			    )
+		formatString: #,0" kg"
+		displayFolder: 3 Target and comparison
+
+	/// Change in waste cost against the previous period.
+	measure 'Waste Cost Change %' = 
+			VAR Prev = [Waste Cost Previous]
+			RETURN IF ( NOT ISBLANK ( Prev ), DIVIDE ( [Waste Cost] - Prev, Prev ) )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: 3 Target and comparison
+
+	measure 'Waste Cost Note' = 
+			VAR Prev = [Waste Cost Previous]
+			VAR Change = DIVIDE ( [Waste Cost] - Prev, Prev )
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( Prev ), "No earlier period",
+			        ROUND ( Change, 3 ) = 0, "No change vs previous period",
+			        IF ( Change > 0, "▲ ", "▼ " ) & FORMAT ( ABS ( Change ), "0.0%" ) & " vs previous period"
+			    )
+		displayFolder: 4 Card text
+
+	measure 'Waste % Note' = "Target " & FORMAT ( [Waste Target %], "0%" ) & " · " & IF ( [Waste Cost] > [Waste Target %] * [Production Cost], "above by ", "below by " ) & FORMAT ( ABS ( [Waste %] - [Waste Target %] ) * 100, "0.0" ) & " pts"
+		displayFolder: 4 Card text
+
+	measure 'Avoidable Note' = 
+			VAR Prev = [Avoidable % Previous]
+			VAR Change = ( [Avoidable %] - Prev ) * 100
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( Prev ), "No earlier period",
+			        ROUND ( Change, 1 ) = 0, "No change vs previous period",
+			        IF ( Change > 0, "▲ ", "▼ " ) & FORMAT ( ABS ( Change ), "0.0" ) & " pts vs previous period"
+			    )
+		displayFolder: 4 Card text
+
+	measure 'Lost Sales Note' = 
+			VAR Prev = [Lost Sales Previous]
+			VAR Change = DIVIDE ( [Lost Sales Value] - Prev, Prev )
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( Prev ), "No earlier period",
+			        ROUND ( Change, 3 ) = 0, "No change vs previous period",
+			        IF ( Change > 0, "▲ ", "▼ " ) & FORMAT ( ABS ( Change ), "0.0%" ) & " vs previous period"
+			    )
+		displayFolder: 4 Card text
+
+	measure 'Weight Note' = 
+			VAR Prev = [Waste Weight Previous]
+			VAR Change = DIVIDE ( [Waste Weight kg] - Prev, Prev )
+			RETURN
+			    SWITCH (
+			        TRUE (),
+			        ISBLANK ( Prev ), "No earlier period",
+			        ROUND ( Change, 3 ) = 0, "No change vs previous period",
+			        IF ( Change > 0, "▲ ", "▼ " ) & FORMAT ( ABS ( Change ), "0.0%" ) & " vs previous period"
+			    )
+		displayFolder: 4 Card text
+
+	measure 'Waste Cost Colour' = 
+			VAR Change = [Waste Cost Change %]
+			RETURN IF ( ISBLANK ( Change ), "#666666", IF ( Change > 0, "#B3261E", "#006C10" ) )
+		displayFolder: 4 Card text
+
+	measure 'Waste % Colour' = IF ( [Waste %] > [Waste Target %], "#B3261E", "#006C10" )
+		displayFolder: 4 Card text
+
+	/// Average waste cost on the same weekday over the 8 weeks before.
+	measure 'Usual Waste Cost' = 
+			VAR ThisDay = MAX ( 'Date'[Date] )
+			VAR Wd = WEEKDAY ( ThisDay, 2 )
+			VAR Window =
+			    FILTER (
+			        ALL ( 'Date'[Date] ),
+			        'Date'[Date] < ThisDay && 'Date'[Date] >= ThisDay - 56 && WEEKDAY ( 'Date'[Date], 2 ) = Wd
+			    )
+			VAR Days = CALCULATE ( DISTINCTCOUNT ( Production[Date] ), REMOVEFILTERS (), Window )
+			RETURN DIVIDE ( CALCULATE ( [Waste Cost], REMOVEFILTERS ( 'Date' ), REMOVEFILTERS ( 'Period' ), Window ), Days )
+		formatString: "€"#,0
+		displayFolder: 5 Daily check
+
+	/// Waste cost on the day minus the usual for that weekday.
+	measure 'Cost vs Usual' = IF ( NOT ISBLANK ( [Usual Waste Cost] ), [Waste Cost] - [Usual Waste Cost] )
+		formatString: +"€"#,0.00;-"€"#,0.00;"€"0.00
+		displayFolder: 5 Daily check
+
+	measure 'Cost vs Usual Colour' = IF ( [Cost vs Usual] > 0, "#B3261E", "#006C10" )
+		displayFolder: 5 Daily check
+
+	measure 'Daily Headline' = 
+			VAR ThisDay = MAX ( 'Date'[Date] )
+			VAR Usual = [Usual Waste Cost]
+			VAR Gap = [Cost vs Usual]
+			RETURN
+			    FORMAT ( ThisDay, "dddd d mmmm yyyy" ) & ": "
+			        & FORMAT ( [Waste Cost], "€#,0" ) & " of food wasted"
+			        & IF (
+			            ISBLANK ( Usual ),
+			            ".",
+			            ", " & FORMAT ( ABS ( Gap ), "€#,0" ) & IF ( Gap > 0, " more", " less" ) & " than a usual " & FORMAT ( ThisDay, "dddd" ) & "."
+			        )
+		displayFolder: 5 Daily check
+
+	/// Average made per day over the last 8 weeks, for the chosen weekday.
+	measure 'Avg Made per Day' = 
+			VAR Days =
+			    CALCULATE (
+			        DISTINCTCOUNT ( Production[Date] ),
+			        REMOVEFILTERS ( 'Product' ),
+			        REMOVEFILTERS ( Daypart ),
+			        REMOVEFILTERS ( 'Period'[Period], 'Period'[Period Order] ),
+			        KEEPFILTERS ( 'Date'[Days Ago] < 56 )
+			    )
+			RETURN DIVIDE ( CALCULATE ( [Units Made], REMOVEFILTERS ( 'Period'[Period], 'Period'[Period Order] ), KEEPFILTERS ( 'Date'[Days Ago] < 56 ) ), Days )
+		formatString: #,0.0
+		displayFolder: 6 Prep planner
+
+	/// Average sold per day over the last 8 weeks, for the chosen weekday.
+	measure 'Avg Sold per Day' = 
+			VAR Days =
+			    CALCULATE (
+			        DISTINCTCOUNT ( Production[Date] ),
+			        REMOVEFILTERS ( 'Product' ),
+			        REMOVEFILTERS ( Daypart ),
+			        REMOVEFILTERS ( 'Period'[Period], 'Period'[Period Order] ),
+			        KEEPFILTERS ( 'Date'[Days Ago] < 56 )
+			    )
+			RETURN DIVIDE ( CALCULATE ( [Units Sold], REMOVEFILTERS ( 'Period'[Period], 'Period'[Period Order] ), KEEPFILTERS ( 'Date'[Days Ago] < 56 ) ), Days )
+		formatString: #,0.0
+		displayFolder: 6 Prep planner
+
+	/// Average left over per day.
+	measure 'Avg Wasted per Day' = [Avg Made per Day] - [Avg Sold per Day]
+		formatString: #,0.0
+		displayFolder: 6 Prep planner
+
+	measure 'Buffer Selected' = SELECTEDVALUE ( 'Safety Buffer'[Safety Buffer], 0.05 )
+		formatString: 0%
+		displayFolder: 6 Prep planner
+
+	/// Average sales plus the safety buffer, rounded up for each product and part of the day.
+	measure 'Suggested Prep' = 
+			VAR Buffer = [Buffer Selected]
+			RETURN
+			    SUMX (
+			        SUMMARIZE ( Production, 'Product'[Product], Daypart[Daypart] ),
+			        VAR Sold = [Avg Sold per Day]
+			        RETURN IF ( Sold > 0, ROUNDUP ( Sold * ( 1 + Buffer ), 0 ) )
+			    )
+		formatString: #,0
+		displayFolder: 6 Prep planner
+
+	/// Suggested prep minus what is made now.
+	measure 'Change in Prep' = [Suggested Prep] - [Avg Made per Day]
+		formatString: +#,0.0;-#,0.0;0.0
+		displayFolder: 6 Prep planner
+
+	measure 'Change in Prep Colour' = IF ( [Change in Prep] < 0, "#B3261E", "#257DE0" )
+		displayFolder: 6 Prep planner
+
+	/// Cost of leftovers avoided by cooking the suggested amount. An estimate.
+	measure 'Est. Saving per Day' = 
+			SUMX (
+			    ADDCOLUMNS ( SUMMARIZE ( Production, 'Product'[Product], Daypart[Daypart] ), "@Made", [Avg Made per Day], "@Sold", [Avg Sold per Day], "@Prep", [Suggested Prep], "@Cost", CALCULATE ( MAX ( 'Product'[Unit Cost] ) ) ),
+			    MAX ( 0, MIN ( [@Made] - [@Prep], [@Made] - [@Sold] ) ) * [@Cost]
+			)
+		formatString: "€"#,0.00
+		displayFolder: 6 Prep planner
+
+	/// How often the product sold out in the last 8 weeks.
+	measure 'Sold Out % Last 8 Weeks' = CALCULATE ( [Sold Out %], REMOVEFILTERS ( 'Period'[Period], 'Period'[Period Order] ), KEEPFILTERS ( 'Date'[Days Ago] < 56 ) )
+		formatString: 0%
+		displayFolder: 6 Prep planner
+
+	measure 'Goal Selected' = SELECTEDVALUE ( 'Prevention Goal'[Prevention Goal], 0.2 )
+		formatString: 0%
+		displayFolder: 7 Savings
+
+	measure 'Clear Share Selected' = SELECTEDVALUE ( 'Reduced to Clear Share'[Reduced to Clear Share], 0.2 )
+		formatString: 0%
+		displayFolder: 7 Savings
+
+	measure 'Reduced Price Discount' = CALCULATE ( MAX ( Settings[Value] ), Settings[Setting] = "Reduced to Clear Discount %" )
+		formatString: 0%
+		displayFolder: 7 Savings
+
+	/// Scales the selected period to a year.
+	measure 'Yearly Factor' = DIVIDE ( 365, CALCULATE ( COUNTROWS ( 'Date' ), REMOVEFILTERS ( 'Product' ), REMOVEFILTERS ( Reason ) ) )
+		formatString: 0.00
+		displayFolder: 7 Savings
+
+	/// Waste cost at the pace of the selected period, for a full year.
+	measure 'Yearly Waste Cost' = [Waste Cost] * [Yearly Factor]
+		formatString: "€"#,0
+		displayFolder: 7 Savings
+
+	/// Avoidable waste prevented per year.
+	measure 'Yearly Saving Prevented' = [Avoidable Waste Cost] * [Yearly Factor] * [Goal Selected]
+		formatString: "€"#,0
+		displayFolder: 7 Savings
+
+	/// Cost of food sold at a reduced price instead of wasted, per year.
+	measure 'Yearly Cost Cleared' = CALCULATE ( [Waste Cost], KEEPFILTERS ( Reason[Can Sell Reduced] = "Yes" ) ) * [Yearly Factor] * ( 1 - [Goal Selected] ) * [Clear Share Selected]
+		formatString: "€"#,0
+		displayFolder: 7 Savings
+
+	/// Income from food sold at a reduced price, per year.
+	measure 'Yearly Income Reduced Sales' = CALCULATE ( [Lost Sales Value], KEEPFILTERS ( Reason[Can Sell Reduced] = "Yes" ) ) * [Yearly Factor] * ( 1 - [Goal Selected] ) * [Clear Share Selected] * ( 1 - [Reduced Price Discount] )
+		formatString: "€"#,0
+		displayFolder: 7 Savings
+
+	/// Cost prevented plus income from reduced-price sales.
+	measure 'Yearly Benefit' = [Yearly Saving Prevented] + [Yearly Income Reduced Sales]
+		formatString: "€"#,0
+		displayFolder: 7 Savings
+
+	/// Waste cost left after the plan.
+	measure 'Yearly Waste Remaining' = [Yearly Waste Cost] - [Yearly Saving Prevented] - [Yearly Cost Cleared]
+		formatString: "€"#,0
+		displayFolder: 7 Savings
+
+	/// Waste % if the plan works in full.
+	measure 'Waste % After Plan' = DIVIDE ( [Yearly Waste Remaining], [Yearly Factor] * [Production Cost] - [Yearly Saving Prevented] )
+		formatString: 0.0%
+		displayFolder: 7 Savings
+
+	measure 'Scenario Value' = 
+			SWITCH (
+			    SELECTEDVALUE ( Scenario[Step Order] ),
+			    1, [Yearly Waste Cost],
+			    2, [Yearly Saving Prevented],
+			    3, [Yearly Cost Cleared],
+			    4, [Yearly Waste Remaining]
+			)
+		formatString: "€"#,0
+		displayFolder: 7 Savings
+
+	measure 'Scenario Colour' = SWITCH ( SELECTEDVALUE ( Scenario[Step Order] ), 1, "#8A8580", 2, "#257DE0", 3, "#257DE0", "#C8401A" )
+		displayFolder: 7 Savings
+
+	/// Plain-language summary of the current selection.
+	measure 'Insight Text' = 
+			VAR Cost = [Waste Cost]
+			VAR Change = [Waste Cost Change %]
+			VAR TopProduct = MAXX ( TOPN ( 1, VALUES ( 'Product'[Product] ), [Waste Cost], DESC, 'Product'[Product], ASC ), 'Product'[Product] )
+			VAR TopProductCost = CALCULATE ( [Waste Cost], KEEPFILTERS ( 'Product'[Product] = TopProduct ) )
+			VAR TopReason = MAXX ( TOPN ( 1, VALUES ( Reason[Reason] ), [Waste Cost], DESC, Reason[Reason], ASC ), Reason[Reason] )
+			VAR TopReasonCost = CALCULATE ( [Waste Cost], KEEPFILTERS ( Reason[Reason] = TopReason ) )
+			VAR TopAction = CALCULATE ( MAX ( Reason[Action] ), Reason[Reason] = TopReason )
+			VAR Slots = FILTER ( SUMMARIZE ( Production, 'Date'[Weekday], Daypart[Daypart] ), [Waste %] > 0 )
+			VAR WorstSlot = TOPN ( 1, Slots, [Waste %], DESC, 'Date'[Weekday], ASC, Daypart[Daypart], ASC )
+			VAR SlotText = MAXX ( WorstSlot, 'Date'[Weekday] & " " & LOWER ( Daypart[Daypart] ) & " wastes " & FORMAT ( [Waste %], "0%" ) & " of what it makes, against " )
+			RETURN
+			    IF (
+			        Cost > 0,
+			        SWITCH (
+			            SELECTEDVALUE ( Insight[Topic Order] ),
+			            1, "Waste cost " & FORMAT ( Cost, "€#,0" )
+			                & IF ( ISBLANK ( Change ), ".", IF ( Change > 0, ", up ", ", down " ) & FORMAT ( ABS ( Change ), "0.0%" ) & " on the previous period." ),
+			            2, TopProduct & ": " & FORMAT ( TopProductCost, "€#,0" ) & ", or " & FORMAT ( DIVIDE ( TopProductCost, Cost ), "0%" ) & " of all waste cost.",
+			            3, TopReason & ": " & FORMAT ( DIVIDE ( TopReasonCost, Cost ), "0%" ) & " of waste cost.",
+			            4, SlotText & FORMAT ( [Waste %], "0%" ) & " overall.",
+			            5, TopAction & "."
+			        )
+			    )
+		displayFolder: 8 Written summary
+
+	column Placeholder
+		dataType: string
+		isHidden
+		summarizeBy: none
+		sourceColumn: Placeholder
+
+	partition _Measures = m
+		mode: import
+		source =
+				let
+				    Source = #table(type table [Placeholder = text], {})
+				in
+				    Source

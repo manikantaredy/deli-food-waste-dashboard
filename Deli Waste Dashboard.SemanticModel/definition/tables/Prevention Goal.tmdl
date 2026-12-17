@@ -1,0 +1,19 @@
+/// What-if: share of avoidable waste prevented.
+table 'Prevention Goal'
+
+	column 'Prevention Goal'
+		dataType: double
+		formatString: 0%
+		summarizeBy: none
+		sourceColumn: Prevention Goal
+
+		annotation SummarizationSetBy = User
+
+	partition 'Prevention Goal' = m
+		mode: import
+		source =
+				let
+				    Source = Table.FromColumns({{0, 0.1, 0.2, 0.3, 0.4, 0.5}}, {"Prevention Goal"}),
+				    Typed = Table.TransformColumnTypes(Source, {{"Prevention Goal", type number}})
+				in
+				    Typed

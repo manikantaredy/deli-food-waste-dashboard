@@ -1,0 +1,39 @@
+/// Period picker. Periods count back from the latest day in the logs.
+table Period
+
+	column Period
+		dataType: string
+		summarizeBy: none
+		sourceColumn: Period
+		sortByColumn: 'Period Order'
+
+		annotation SummarizationSetBy = User
+
+	column 'Period Order'
+		dataType: int64
+		isHidden
+		summarizeBy: none
+		sourceColumn: Period Order
+
+		annotation SummarizationSetBy = User
+
+	column Date
+		dataType: dateTime
+		isHidden
+		formatString: dd/mm/yyyy
+		summarizeBy: none
+		sourceColumn: Date
+
+		annotation SummarizationSetBy = User
+
+	partition Period = m
+		mode: import
+		source =
+				let
+				    Base = Table.SelectColumns(#"Date", {"Date", "Days Ago"}),
+				    Make = (label as text, order as number, days as number) =>
+				        Table.AddColumn(Table.AddColumn(Table.SelectRows(Base, each [Days Ago] < days), "Period", each label, type text), "Period Order", each order, Int64.Type),
+				    All = Table.Combine({Make("Last 7 days", 1, 7), Make("Last 28 days", 2, 28), Make("Last 13 weeks", 3, 91), Make("All dates", 4, 100000)}),
+				    Result = Table.SelectColumns(All, {"Period", "Period Order", "Date"})
+				in
+				    Result
